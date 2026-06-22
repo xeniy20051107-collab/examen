@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Просмотр Word-файлов</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f5f5f3;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  header {
+    margin-bottom: 2rem;
+  }
+
+  header h1 {
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.3px;
+  }
+
+  header p {
+    font-size: 14px;
+    color: #666;
+    margin-top: 4px;
+  }
+
+  .drop-zone {
+    border: 1.5px dashed #ccc;
+    border-radius: 12px;
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    background: #fff;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .drop-zone:hover, .drop-zone.dragover {
+    background: #f0efed;
+    border-color: #aaa;
+  }
+
+  .drop-zone svg {
+    display: block;
+    margin: 0 auto 14px;
+    color: #aaa;
+  }
+
+  .drop-zone .label {
+    font-size: 15px;
+    font-weight: 500;
+    color: #333;
+    margin-bottom: 6px;
+  }
+
+  .drop-zone .hint {
+    font-size: 13px;
+    color: #888;
+  }
+
+  #file-input { display: none; }
+
+  .file-bar {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin-top: 1rem;
+    padding: 10px 14px;
+    background: #fff;
+    border: 0.5px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+
+  .file-bar .filename {
+    flex: 1;
+    color: #333;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .file-bar .wordcount {
+    font-size: 12px;
+    color: #999;
+  }
+
+  .btn-clear {
+    background: none;
+    border: 0.5px solid #ddd;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    color: #555;
+    transition: background 0.1s;
+  }
+
+  .btn-clear:hover { background: #f5f5f3; }
+
+  .error-box {
+    display: none;
+    margin-top: 1rem;
+    padding: 12px 16px;
+    background: #fff3f3;
+    border: 0.5px solid #f5c5c5;
+    border-radius: 8px;
+    color: #c0392b;
+    font-size: 14px;
+  }
+
+  .content-box {
+    display: none;
+    margin-top: 1.5rem;
+    background: #fff;
+    border: 0.5px solid #e5e5e5;
+    border-radius: 12px;
+    padding: 2rem 2.5rem;
+  }
+
+  .content-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    border-bottom: 0.5px solid #eee;
+    margin-bottom: 1.5rem;
+    font-size: 13px;
+    color: #999;
+  }
+
+  #doc-content {
+    font-size: 15px;
+    line-height: 1.8;
+    color: #1a1a1a;
+  }
+
+  #doc-content h1 { font-size: 22px; font-weight: 500; margin: 1.2em 0 0.5em; }
+  #doc-content h2 { font-size: 18px; font-weight: 500; margin: 1em 0 0.4em; }
+  #doc-content h3 { font-size: 16px; font-weight: 500; margin: 0.9em 0 0.3em; }
+  #doc-content p { margin: 0 0 0.8em; }
+  #doc-content ul, #doc-content ol { padding-left: 1.5em; margin: 0 0 0.8em; }
+  #doc-content li { margin-bottom: 0.3em; }
+  #doc-content strong { font-weight: 500; }
+  #doc-content table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  #doc-content td, #doc-content th { border: 0.5px solid #ddd; padding: 8px 12px; font-size: 14px; }
+  #doc-content th { background: #f7f7f5; font-weight: 500; }
+
+  @media (max-width: 600px) {
+    .content-box { padding: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Просмотр Word-файлов</h1>
+    <p>Загрузите .docx файл, чтобы увидеть его содержимое</p>
+  </header>
+
+  <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()" ondragover="onDragOver(event)" ondragleave="onDragLeave()" ondrop="onDrop(event)">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <line x1="12" y1="18" x2="12" y2="12"/>
+      <line x1="9" y1="15" x2="15" y2="15"/>
+    </svg>
+    <p class="label">Нажмите или перетащите .docx файл</p>
+    <p class="hint">Поддерживаются файлы Microsoft Word (.docx)</p>
+    <input type="file" id="file-input" accept=".docx" onchange="handleFile(this.files[0])">
+  </div>
+
+  <div class="file-bar" id="file-bar">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    <span class="filename" id="filename"></span>
+    <span class="wordcount" id="wordcount"></span>
+    <button class="btn-clear" onclick="clearFile()">Удалить</button>
+  </div>
+
+  <div class="error-box" id="error-box"></div>
+
+  <div class="content-box" id="content-box">
+    <div class="content-header">
+      <span>Содержимое файла</span>
+    </div>
+    <div id="doc-content"></div>
+  </div>
+
+</div>
+
+<script>
+function onDragOver(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.add('dragover');
+}
+function onDragLeave() {
+  document.getElementById('drop-zone').classList.remove('dragover');
+}
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+}
+
+function handleFile(file) {
+  if (!file || !file.name.endsWith('.docx')) {
+    showError('Пожалуйста, загрузите файл в формате .docx');
+    return;
+  }
+  hideError();
+
+  document.getElementById('filename').textContent = file.name;
+  document.getElementById('file-bar').style.display = 'flex';
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    mammoth.convertToHtml({ arrayBuffer: e.target.result })
+      .then(function(result) {
+        const content = document.getElementById('doc-content');
+        content.innerHTML = result.value;
+        document.getElementById('content-box').style.display = 'block';
+        const wc = (content.innerText || '').trim().split(/\s+/).filter(Boolean).length;
+        document.getElementById('wordcount').textContent = wc + ' слов';
+        document.getElementById('content-box').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      })
+      .catch(function() {
+        showError('Не удалось прочитать файл. Убедитесь, что он не повреждён.');
+      });
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function clearFile() {
+  document.getElementById('file-input').value = '';
+  document.getElementById('file-bar').style.display = 'none';
+  document.getElementById('content-box').style.display = 'none';
+  document.getElementById('doc-content').innerHTML = '';
+  document.getElementById('wordcount').textContent = '';
+  hideError();
+}
+
+function showError(msg) {
+  const b = document.getElementById('error-box');
+  b.textContent = msg;
+  b.style.display = 'block';
+}
+
+function hideError() {
+  document.getElementById('error-box').style.display = 'none';
+}
+</script>
+</body>
+</html>
